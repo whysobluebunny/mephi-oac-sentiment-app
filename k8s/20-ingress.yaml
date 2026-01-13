@@ -1,0 +1,18 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sentiment-ingress
+  namespace: sentiment
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: sentiment.local
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: mephi-oac-sentiment-app
+                port:
+                  number: 80

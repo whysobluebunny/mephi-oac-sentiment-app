@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mephi-oac-sentiment-app
+  namespace: sentiment
+  labels:
+    app: mephi-oac-sentiment-app
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: mephi-oac-sentiment-app
+  template:
+    metadata:
+      labels:
+        app: mephi-oac-sentiment-app
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: "/actuator/prometheus"
+        prometheus.io/port: "8080"
+    spec:
+      containers:
+        - name: app
+          image: mephi-oac-sentiment-app:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: SERVER_PORT
+              value: "8080"
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mephi-oac-sentiment-app
+  namespace: sentiment
+  labels:
+    app: mephi-oac-sentiment-app
+spec:
+  type: LoadBalancer
+  selector:
+    app: mephi-oac-sentiment-app
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8080
